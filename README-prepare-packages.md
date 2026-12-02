@@ -9,7 +9,7 @@ can ever get an npm token.
 
 ## Usage
 
-Full `release.yml`: [README setup](README.md#setup).
+Full `release.yml`: [README Golden Path](README.md#golden-path).
 
 ```yml
 jobs:

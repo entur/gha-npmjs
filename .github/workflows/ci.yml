@@ -9,15 +9,14 @@ on:
 
 # Each fixture is installed, built and packed with the prepare-packages action, then run through publish.yml
 # with dry_run, so nothing is published.
-permissions:
-  contents: read
-  pull-requests: write # verify-pr
-  id-token: write # Required by publish.yml
+# Permissions are set per job, so only the publish job gets an id-token.
 
 jobs:
   verify-pr:
     name: Verify PR
     if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      pull-requests: read
     uses: entur/gha-meta/.github/workflows/verify-pr.yml@6c3e7e5d82293ef2bd28c99513be0c2776b941cf # v1.10.0
 
   build:

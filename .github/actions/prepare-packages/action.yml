@@ -33,12 +33,12 @@ runs:
     - name: Check package manager
       shell: bash --noprofile --norc -euo pipefail {0}
       env:
-        GHA_NPMJS_PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
       run: |
-        case "$GHA_NPMJS_PACKAGE_MANAGER" in
+        case "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" in
           npm|pnpm|yarn|bun) ;;
           *)
-            echo "::error::package_manager is required and must be one of: npm, pnpm, yarn, bun. Got '$GHA_NPMJS_PACKAGE_MANAGER'."
+            echo "::error::package_manager is required and must be one of: npm, pnpm, yarn, bun. Got '$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER'."
             exit 1
             ;;
         esac
@@ -48,9 +48,9 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       working-directory: ${{ inputs.path }}
       env:
-        GHA_NPMJS_PACKAGES: ${{ inputs.packages }}
-        GHA_NPMJS_MANIFEST_FILE: ${{ inputs.manifest_file }}
-        GHA_NPMJS_RELEASE_TYPE: ${{ inputs.release_type }}
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGES: ${{ inputs.packages }}
+        GHA_NPMJS_PREPARE_PACKAGES_MANIFEST_FILE: ${{ inputs.manifest_file }}
+        GHA_NPMJS_PREPARE_PACKAGES_RELEASE_TYPE: ${{ inputs.release_type }}
       run: |
         # Outputs the package directories to publish, in publish order.
 
@@ -107,16 +107,16 @@ runs:
           } | sed '/^[[:space:]]*$/d'
         }
 
-        if [ -n "$GHA_NPMJS_PACKAGES" ]; then
-          package_dirs="$(echo "$GHA_NPMJS_PACKAGES" | sed '/^[[:space:]]*$/d')"
+        if [ -n "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGES" ]; then
+          package_dirs="$(echo "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGES" | sed '/^[[:space:]]*$/d')"
           echo "Publishing the packages given in the 'packages' input"
-        elif [ "$GHA_NPMJS_RELEASE_TYPE" = "manifest" ]; then
-          if [ ! -f "$GHA_NPMJS_MANIFEST_FILE" ]; then
-            echo "::error::release_type is 'manifest' but $GHA_NPMJS_MANIFEST_FILE was not found in $(pwd). Provide manifest_file, or list the package directories in the 'packages' input."
+        elif [ "$GHA_NPMJS_PREPARE_PACKAGES_RELEASE_TYPE" = "manifest" ]; then
+          if [ ! -f "$GHA_NPMJS_PREPARE_PACKAGES_MANIFEST_FILE" ]; then
+            echo "::error::release_type is 'manifest' but $GHA_NPMJS_PREPARE_PACKAGES_MANIFEST_FILE was not found in $(pwd). Provide manifest_file, or list the package directories in the 'packages' input."
             exit 1
           fi
-          package_dirs="$(jq -r 'keys[]' "$GHA_NPMJS_MANIFEST_FILE")"
-          echo "Publishing the packages listed in $GHA_NPMJS_MANIFEST_FILE"
+          package_dirs="$(jq -r 'keys[]' "$GHA_NPMJS_PREPARE_PACKAGES_MANIFEST_FILE")"
+          echo "Publishing the packages listed in $GHA_NPMJS_PREPARE_PACKAGES_MANIFEST_FILE"
         else
           package_dirs="."
         fi
@@ -145,20 +145,20 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       working-directory: ${{ inputs.path }}
       env:
-        GHA_NPMJS_PACKAGE_MANAGER: ${{ inputs.package_manager }}
-        GHA_NPMJS_ARTIFACT_NAME: ${{ inputs.artifact_name }}
-        GHA_NPMJS_RUN_ID: ${{ github.run_id }}
-        GHA_NPMJS_RUN_ATTEMPT: ${{ github.run_attempt }}
-        GHA_NPMJS_PACKAGE_DIRS: ${{ steps.resolve-packages.outputs.package_dirs }}
-        GHA_NPMJS_TARBALL_DIR: ${{ runner.temp }}/gha-npmjs-tarballs
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        GHA_NPMJS_PREPARE_PACKAGES_ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        GHA_NPMJS_PREPARE_PACKAGES_RUN_ID: ${{ github.run_id }}
+        GHA_NPMJS_PREPARE_PACKAGES_RUN_ATTEMPT: ${{ github.run_attempt }}
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_DIRS: ${{ steps.resolve-packages.outputs.package_dirs }}
+        GHA_NPMJS_PREPARE_PACKAGES_TARBALL_DIR: ${{ runner.temp }}/gha-npmjs-tarballs
       run: |
         # Writes one tarball per package and publish-order.tsv, with one line per package in
         # publish order: "<tarball> <name> <version>", tab separated. Private packages get "-"
         # as tarball, so the publish job can still list them as skipped.
 
-        rm -rf "$GHA_NPMJS_TARBALL_DIR"
-        mkdir -p "$GHA_NPMJS_TARBALL_DIR"
-        publish_order="$GHA_NPMJS_TARBALL_DIR/publish-order.tsv"
+        rm -rf "$GHA_NPMJS_PREPARE_PACKAGES_TARBALL_DIR"
+        mkdir -p "$GHA_NPMJS_PREPARE_PACKAGES_TARBALL_DIR"
+        publish_order="$GHA_NPMJS_PREPARE_PACKAGES_TARBALL_DIR/publish-order.tsv"
         : > "$publish_order"
         pack_dir="$RUNNER_TEMP/gha-npmjs-pack"
         index=0
@@ -181,7 +181,7 @@ runs:
 
           # pnpm, yarn and bun replace `workspace:` ranges with real versions when they pack.
           # The npm CLI would publish them as-is, which breaks installs for users of the package.
-          case "$GHA_NPMJS_PACKAGE_MANAGER" in
+          case "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" in
             npm)  npm pack --workspaces=false --pack-destination "$pack_dir" "./$package_dir" ;;
             pnpm) (cd "$package_dir" && pnpm pack --pack-destination "$pack_dir") ;;
             yarn) (cd "$package_dir" && yarn pack --out "$pack_dir/package.tgz") ;;
@@ -190,7 +190,7 @@ runs:
 
           packed="$(find "$pack_dir" -maxdepth 1 -name '*.tgz' | head -n1)"
           if [ -z "$packed" ]; then
-            echo "::error::$GHA_NPMJS_PACKAGE_MANAGER pack produced no tarball for $package_name"
+            echo "::error::$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER pack produced no tarball for $package_name"
             exit 1
           fi
 
@@ -234,18 +234,18 @@ runs:
           # Numbered names, since package names can contain characters that are awkward in file names.
           index=$((index + 1))
           tarball="$index.tgz"
-          mv "$packed" "$GHA_NPMJS_TARBALL_DIR/$tarball"
+          mv "$packed" "$GHA_NPMJS_PREPARE_PACKAGES_TARBALL_DIR/$tarball"
           printf '%s\t%s\t%s\n' "$tarball" "$package_name" "$package_version" >> "$publish_order"
           echo "Packed $package_name@$package_version as $tarball"
           echo "::endgroup::"
-        done <<< "$GHA_NPMJS_PACKAGE_DIRS"
+        done <<< "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_DIRS"
 
         echo "Publish order:"
         cat "$publish_order"
 
         # Artifact names must be unique within a run, so generate one unless the caller picked it.
         # /dev/urandom and od exist on Linux, macOS and Git Bash on Windows.
-        echo "artifact_name=${GHA_NPMJS_ARTIFACT_NAME:-gha-npmjs-tarballs-$GHA_NPMJS_RUN_ID-$GHA_NPMJS_RUN_ATTEMPT-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}" >> "$GITHUB_OUTPUT"
+        echo "artifact_name=${GHA_NPMJS_PREPARE_PACKAGES_ARTIFACT_NAME:-gha-npmjs-tarballs-$GHA_NPMJS_PREPARE_PACKAGES_RUN_ID-$GHA_NPMJS_PREPARE_PACKAGES_RUN_ATTEMPT-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')}" >> "$GITHUB_OUTPUT"
 
     - name: Upload tarballs
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
