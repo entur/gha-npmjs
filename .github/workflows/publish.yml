@@ -61,8 +61,7 @@ jobs:
       - name: Publish to npmjs
         working-directory: tarballs
         run: |
-          # Uses trusted publishing (OIDC), so no npm token is needed. npm adds provenance
-          # automatically when the source repository and the package are public.
+          # Uses trusted publishing (OIDC), so no npm token is needed.
 
           publish_args=("--access" "public")
 
