@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/entur/gha-npmjs/compare/v1.1.1...v1.1.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* run jobs on ubuntu-26.04 ([#32](https://github.com/entur/gha-npmjs/issues/32)) ([da8d26f](https://github.com/entur/gha-npmjs/commit/da8d26f220ffbdbd790ea4dc76c9839860961b8a))
+
 ## [1.1.1](https://github.com/entur/gha-npmjs/compare/v1.1.0...v1.1.1) (2026-10-23)
 
 
