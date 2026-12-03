@@ -14,7 +14,7 @@ Full `release.yml`: [README setup](README.md#setup).
 ```yml
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     outputs:
