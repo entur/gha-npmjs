@@ -65,6 +65,7 @@ Each package gets its own version, tag and changelog. This uses release-please
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       # ...toolchain
       - run: yarn install --immutable
       - run: yarn run build # root script, for example: lerna run build
@@ -192,16 +193,29 @@ Keep the checkout `ref` from the README. With one package, `tag_name` is still s
 Example: [`entur/uniformen`](https://github.com/entur/uniformen/tree/main/packages/uniformen) publishes
 `packages/uniformen` with bun and GHA-NpmJS. See its [`release.yml`](https://github.com/entur/uniformen/blob/main/.github/workflows/release.yml).
 
-## Provenance
+## Prerelease versions
 
-Off by default. It only works from a public repository.
+npm refuses to publish a prerelease version, like `2.0.0-beta.1`, under `latest`. Set `dist_tag`:
 
 ```yml
   publish:
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
-      provenance: true
+      dist_tag: next
 ```
+
+In a monorepo, `dist_tag` applies to every package in the release, stable versions too. Their `latest` tag does not
+move. Release prereleases and stable versions in separate runs.
+
+## Provenance
+
+npm adds provenance automatically when you publish with trusted publishing from a public repository. You don't need
+to set anything. See [npm: automatic provenance generation](https://docs.npmjs.com/trusted-publishers#automatic-provenance-generation).
+
+From a private repository, npm adds no provenance. `provenance: true` passes `--provenance` explicitly, which fails
+the publish there.
+
+To turn provenance off, set `"publishConfig": { "provenance": false }` in `package.json`.
 
 ## Test on pull requests
 
@@ -231,7 +245,9 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
       - run: npm ci
@@ -253,7 +269,7 @@ Add a job between `build` and `publish`. It tests exactly what gets published:
     permissions:
       contents: read
     steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.build.outputs.artifact_name }}
           path: tarballs

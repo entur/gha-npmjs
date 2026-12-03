@@ -53,8 +53,8 @@ Packages with `"private": true` are listed but not packed.
 
 ## Good to know
 
-- **Publishing always uses the npm CLI.** Trusted publishing is an npm CLI feature. The publish job uses the npm
-  bundled with node 26.10.0 (npm 11.19.1).
+- **Publishing always uses the npm CLI.** Trusted publishing is an npm CLI feature. The publish job uses npm 11.5.1 or newer,
+  pinned through the node version in [`publish.yml`](../.github/workflows/publish.yml).
 - **`workspace:` ranges are replaced.** pnpm, yarn and bun turn `workspace:*` into the real version when they pack.
 - **`prepublishOnly` does not run.** npm skips it when publishing a tarball. Move those steps to your build job or
   to `prepack`.

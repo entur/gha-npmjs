@@ -49,7 +49,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag_name }}
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
       - run: npm ci
@@ -116,6 +117,7 @@ All examples: [docs/examples.md](docs/examples.md).
 | `was packed with unresolved workspace: ranges` | Set `package_manager` to the one that installed your workspace. |
 | `points at files that are not in the tarball` | Build before `prepare-packages`, and add the build output to `files` in `package.json`. |
 | Provenance error | Your repository is not public. Remove `provenance: true`. |
+| Re-run of `publish` fails to download the artifact | The tarballs are kept for 1 day. Re-run the `build` job; GitHub re-runs `publish` after it. |
 
 ## Reference
 
