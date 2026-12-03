@@ -42,10 +42,10 @@ jobs:
       run:
         shell: bash --noprofile --norc -euo pipefail {0}
     env:
-      GHA_NPMJS_DIST_TAG: ${{ inputs.dist_tag }}
-      GHA_NPMJS_PROVENANCE: ${{ inputs.provenance }}
-      GHA_NPMJS_DRY_RUN: ${{ inputs.dry_run }}
-      GHA_NPMJS_SKIP_PUBLISHED: ${{ inputs.skip_published }}
+      GHA_NPMJS_PUBLISH_DIST_TAG: ${{ inputs.dist_tag }}
+      GHA_NPMJS_PUBLISH_PROVENANCE: ${{ inputs.provenance }}
+      GHA_NPMJS_PUBLISH_DRY_RUN: ${{ inputs.dry_run }}
+      GHA_NPMJS_PUBLISH_SKIP_PUBLISHED: ${{ inputs.skip_published }}
     steps:
       - name: Setup node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -72,15 +72,15 @@ jobs:
 
           # Only pass --tag when set. Passing it always turns off npm's check that refuses
           # to publish a prerelease (e.g. 2.0.0-beta.1) as latest.
-          if [ -n "$GHA_NPMJS_DIST_TAG" ]; then
-            publish_args+=("--tag" "$GHA_NPMJS_DIST_TAG")
+          if [ -n "$GHA_NPMJS_PUBLISH_DIST_TAG" ]; then
+            publish_args+=("--tag" "$GHA_NPMJS_PUBLISH_DIST_TAG")
           fi
 
-          if [ "$GHA_NPMJS_PROVENANCE" = "true" ]; then
+          if [ "$GHA_NPMJS_PUBLISH_PROVENANCE" = "true" ]; then
             publish_args+=("--provenance")
           fi
 
-          if [ "$GHA_NPMJS_DRY_RUN" = "true" ]; then
+          if [ "$GHA_NPMJS_PUBLISH_DRY_RUN" = "true" ]; then
             publish_args+=("--dry-run")
             echo "::notice::Dry run, nothing is published on npmjs"
           fi
@@ -105,14 +105,14 @@ jobs:
               continue
             fi
 
-            if [ "$GHA_NPMJS_DIST_TAG" = "latest" ] && [[ "$package_version" == *-* ]]; then
+            if [ "$GHA_NPMJS_PUBLISH_DIST_TAG" = "latest" ] && [[ "$package_version" == *-* ]]; then
               echo "::error::$package_name@$package_version is a prerelease and would be published as latest. Set dist_tag to another tag, e.g. next."
               exit 1
             fi
 
             # A monorepo release bumps only some packages, so the others are already on npmjs.
             # Skip them instead of failing.
-            if [ "$GHA_NPMJS_SKIP_PUBLISHED" = "true" ] && npm view "$package_name@$package_version" version > /dev/null 2>&1; then
+            if [ "$GHA_NPMJS_PUBLISH_SKIP_PUBLISHED" = "true" ] && npm view "$package_name@$package_version" version > /dev/null 2>&1; then
               echo "Skipping $package_name@$package_version: already published"
               echo "| $package_name | $package_version | skipped (already published) |" >> "$GITHUB_STEP_SUMMARY"
               skipped=$((skipped + 1))
@@ -123,7 +123,7 @@ jobs:
             npm publish "${publish_args[@]}" "./$tarball"
             echo "::endgroup::"
 
-            if [ "$GHA_NPMJS_DRY_RUN" = "true" ]; then
+            if [ "$GHA_NPMJS_PUBLISH_DRY_RUN" = "true" ]; then
               echo "| $package_name | $package_version | dry run |" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "| $package_name | $package_version | published |" >> "$GITHUB_STEP_SUMMARY"
@@ -133,5 +133,5 @@ jobs:
 
           {
             echo ""
-            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_DIST_TAG:-latest}\`, provenance \`$GHA_NPMJS_PROVENANCE\`, dry run \`$GHA_NPMJS_DRY_RUN\`."
+            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_PUBLISH_DIST_TAG:-latest}\`, provenance \`$GHA_NPMJS_PUBLISH_PROVENANCE\`, dry run \`$GHA_NPMJS_PUBLISH_DRY_RUN\`."
           } >> "$GITHUB_STEP_SUMMARY"

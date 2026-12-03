@@ -3,18 +3,18 @@ on:
   push:
     branches:
       - main
-permissions:
-  pull-requests: write
-  contents: write
-  issues: write
-  actions: read
-  id-token: write
 jobs:
   release:
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     uses: entur/gha-meta/.github/workflows/release.yml@6c3e7e5d82293ef2bd28c99513be0c2776b941cf # v1.10.0
   update-docs:
     needs: release
     if: needs.release.outputs.releases_created == 'false' && needs.release.outputs.prs_created == 'true'
+    permissions:
+      contents: write
     strategy:
       max-parallel: 1 # One at a time, because each job commits to the same branch
       matrix:

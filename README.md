@@ -1,4 +1,7 @@
-# `gha-npmjs`
+# gha-npmjs
+
+[![CI](https://github.com/entur/gha-npmjs/actions/workflows/ci.yml/badge.svg)](https://github.com/entur/gha-npmjs/actions/workflows/ci.yml)
+[![License: EUPL 1.2](https://img.shields.io/badge/license-EUPL%201.2-blue.svg)](LICENSE.md)
 
 Publish your npm package to [npmjs.com](https://www.npmjs.com) when you merge a release pull request. No npm token
 needed.
@@ -9,7 +12,7 @@ needed.
 
 Want the details? Read [How it works](docs/how-it-works.md).
 
-## Setup
+## Golden Path
 
 ### 1. Add `.github/workflows/release.yml`
 
