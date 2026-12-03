@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # trusted publishing (OIDC)
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -32,7 +32,6 @@ jobs:
 |    <a name="input_artifact_name"></a>[artifact_name](#input_artifact_name)    | string  |   true   |         |                                   Name of the GitHub artifact <br>with the tarballs, from the <br>artifact_name output of the prepare-packages <br>action                                    |
 |           <a name="input_dist_tag"></a>[dist_tag](#input_dist_tag)            | string  |  false   |         |                    npm dist-tag to publish under. <br>Default: empty, so npm uses <br>latest and refuses to publish <br>a prerelease version without an <br>explicit tag                     |
 |             <a name="input_dry_run"></a>[dry_run](#input_dry_run)             | boolean |  false   | `false` |                                                                Run npm publish with --dry-run, <br>so nothing is published.                                                                  |
-|        <a name="input_provenance"></a>[provenance](#input_provenance)         | boolean |  false   | `false` | Pass --provenance to npm publish. <br>Not needed: npm adds provenance <br>automatically with trusted publishing from <br>a public repository. Fails from <br>a private repository. Default: false |
 |  <a name="input_skip_published"></a>[skip_published](#input_skip_published)   | boolean |  false   | `true`  | Skip packages whose version already <br>exists on npmjs, instead of <br>failing. Keeps monorepo releases idempotent, <br>since only some packages are <br>bumped per release. Default: true  |
 | <a name="input_timeout_minutes"></a>[timeout_minutes](#input_timeout_minutes) | number  |  false   |  `15`   |                                                                         Timeout in minutes for the <br>publish job                                                                           |
 

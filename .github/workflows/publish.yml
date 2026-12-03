@@ -15,10 +15,6 @@ on:
         description: "npm dist-tag to publish under. Default: empty, so npm uses latest and refuses to publish a prerelease version without an explicit tag"
         type: string
         default: ""
-      provenance:
-        description: "Pass --provenance to npm publish. Not needed: npm adds provenance automatically with trusted publishing from a public repository. Fails from a private repository. Default: false"
-        type: boolean
-        default: false
       dry_run:
         description: "Run npm publish with --dry-run, so nothing is published."
         type: boolean
@@ -43,7 +39,6 @@ jobs:
         shell: bash --noprofile --norc -euo pipefail {0}
     env:
       GHA_NPMJS_PUBLISH_DIST_TAG: ${{ inputs.dist_tag }}
-      GHA_NPMJS_PUBLISH_PROVENANCE: ${{ inputs.provenance }}
       GHA_NPMJS_PUBLISH_DRY_RUN: ${{ inputs.dry_run }}
       GHA_NPMJS_PUBLISH_SKIP_PUBLISHED: ${{ inputs.skip_published }}
     steps:
@@ -66,7 +61,8 @@ jobs:
       - name: Publish to npmjs
         working-directory: tarballs
         run: |
-          # Uses trusted publishing (OIDC), so no npm token is needed.
+          # Uses trusted publishing (OIDC), so no npm token is needed. npm adds provenance
+          # automatically when the source repository and the package are public.
 
           publish_args=("--access" "public")
 
@@ -74,10 +70,6 @@ jobs:
           # to publish a prerelease (e.g. 2.0.0-beta.1) as latest.
           if [ -n "$GHA_NPMJS_PUBLISH_DIST_TAG" ]; then
             publish_args+=("--tag" "$GHA_NPMJS_PUBLISH_DIST_TAG")
-          fi
-
-          if [ "$GHA_NPMJS_PUBLISH_PROVENANCE" = "true" ]; then
-            publish_args+=("--provenance")
           fi
 
           if [ "$GHA_NPMJS_PUBLISH_DRY_RUN" = "true" ]; then
@@ -133,5 +125,5 @@ jobs:
 
           {
             echo ""
-            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_PUBLISH_DIST_TAG:-latest}\`, \`--provenance\` \`$GHA_NPMJS_PUBLISH_PROVENANCE\`, dry run \`$GHA_NPMJS_PUBLISH_DRY_RUN\`."
+            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_PUBLISH_DIST_TAG:-latest}\`, dry run \`$GHA_NPMJS_PUBLISH_DRY_RUN\`."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
 ```

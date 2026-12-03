@@ -26,7 +26,7 @@ Install and build with your package manager. Set `package_manager` to the same o
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: pnpm # Supports npm, pnpm, yarn or bun.
 
@@ -35,7 +35,7 @@ Install and build with your package manager. Set `package_manager` to the same o
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -70,7 +70,7 @@ Each package gets its own version, tag and changelog. This uses release-please
       - run: yarn install --immutable
       - run: yarn run build # root script, for example: lerna run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
           package_manager: yarn
@@ -80,7 +80,7 @@ Each package gets its own version, tag and changelog. This uses release-please
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -123,7 +123,7 @@ manifest has more:
     steps:
       # ...checkout, toolchain, install, build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
           package_manager: yarn
@@ -155,7 +155,7 @@ with one package.
     steps:
       # ...checkout, toolchain, install, build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
           release_type: manifest
@@ -165,7 +165,7 @@ with one package.
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -209,11 +209,9 @@ move. Release prereleases and stable versions in separate runs.
 
 ## Provenance
 
-npm adds provenance automatically when you publish with trusted publishing from a public repository. You don't need
-to set anything. See [npm: automatic provenance generation](https://docs.npmjs.com/trusted-publishers#automatic-provenance-generation).
-
-From a private repository, npm adds no provenance. `provenance: true` passes `--provenance` explicitly, which fails
-the publish there.
+npm adds provenance automatically when you publish with trusted publishing from a public repository, and the package
+is public. There is nothing to set. From a private or internal repository, npm adds no provenance. See
+[npm: automatic provenance generation](https://docs.npmjs.com/trusted-publishers#automatic-provenance-generation).
 
 To turn provenance off, set `"publishConfig": { "provenance": false }` in `package.json`.
 
@@ -253,7 +251,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
 ```

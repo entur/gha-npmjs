@@ -56,7 +56,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
 
@@ -65,7 +65,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -116,7 +116,6 @@ All examples: [docs/examples.md](docs/examples.md).
 | `depend on each other in a cycle` | Remove the dependency cycle between your packages. |
 | `was packed with unresolved workspace: ranges` | Set `package_manager` to the one that installed your workspace. |
 | `points at files that are not in the tarball` | Build before `prepare-packages`, and add the build output to `files` in `package.json`. |
-| Provenance error | Your repository is not public. Remove `provenance: true`. |
 | Re-run of `publish` fails to download the artifact | The tarballs are kept for 1 day. Re-run the `build` job; GitHub re-runs `publish` after it. |
 
 ## Reference
