@@ -33,7 +33,7 @@ jobs:
   # no install, no lifecycle scripts. This is the only job with an id-token.
   publish:
     name: Publish to npmjs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
