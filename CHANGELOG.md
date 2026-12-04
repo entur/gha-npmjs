@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/entur/gha-npmjs/compare/v1.1.2...v2.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* the `provenance` input is removed from publish.yml. Remove `provenance: true` from callers. Provenance is still added automatically for public repositories.
+
+### Bug Fixes
+
+* review findings, remove provenance input (ETU-82061) ([#34](https://github.com/entur/gha-npmjs/issues/34)) ([1065445](https://github.com/entur/gha-npmjs/commit/1065445c41c4bba832b681e8f50000cb5d0d640e))
+
 ## [1.1.2](https://github.com/entur/gha-npmjs/compare/v1.1.1...v1.1.2) (2026-12-03)
 
 
