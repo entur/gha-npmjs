@@ -26,7 +26,7 @@ Install and build with your package manager. Set `package_manager` to the same o
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: pnpm # Supports npm, pnpm, yarn or bun.
 
@@ -35,7 +35,7 @@ Install and build with your package manager. Set `package_manager` to the same o
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -65,11 +65,12 @@ Each package gets its own version, tag and changelog. This uses release-please
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       # ...toolchain
       - run: yarn install --immutable
       - run: yarn run build # root script, for example: lerna run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
           package_manager: yarn
@@ -79,7 +80,7 @@ Each package gets its own version, tag and changelog. This uses release-please
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -122,7 +123,7 @@ manifest has more:
     steps:
       # ...checkout, toolchain, install, build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
           package_manager: yarn
@@ -154,7 +155,7 @@ with one package.
     steps:
       # ...checkout, toolchain, install, build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
           release_type: manifest
@@ -164,7 +165,7 @@ with one package.
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v1
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
@@ -192,16 +193,27 @@ Keep the checkout `ref` from the README. With one package, `tag_name` is still s
 Example: [`entur/uniformen`](https://github.com/entur/uniformen/tree/main/packages/uniformen) publishes
 `packages/uniformen` with bun and GHA-NpmJS. See its [`release.yml`](https://github.com/entur/uniformen/blob/main/.github/workflows/release.yml).
 
-## Provenance
+## Prerelease versions
 
-Off by default. It only works from a public repository.
+npm refuses to publish a prerelease version, like `2.0.0-beta.1`, under `latest`. Set `dist_tag`:
 
 ```yml
   publish:
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
-      provenance: true
+      dist_tag: next
 ```
+
+In a monorepo, `dist_tag` applies to every package in the release, stable versions too. Their `latest` tag does not
+move. Release prereleases and stable versions in separate runs.
+
+## Provenance
+
+npm adds provenance automatically when you publish with trusted publishing from a public repository, and the package
+is public. There is nothing to set. From a private or internal repository, npm adds no provenance. See
+[npm: automatic provenance generation](https://docs.npmjs.com/trusted-publishers#automatic-provenance-generation).
+
+To turn provenance off, set `"publishConfig": { "provenance": false }` in `package.json`.
 
 ## Test on pull requests
 
@@ -231,13 +243,15 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
 ```
@@ -253,7 +267,7 @@ Add a job between `build` and `publish`. It tests exactly what gets published:
     permissions:
       contents: read
     steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.build.outputs.artifact_name }}
           path: tarballs

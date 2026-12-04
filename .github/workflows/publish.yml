@@ -15,10 +15,6 @@ on:
         description: "npm dist-tag to publish under. Default: empty, so npm uses latest and refuses to publish a prerelease version without an explicit tag"
         type: string
         default: ""
-      provenance:
-        description: "Publish with a provenance attestation (npm publish --provenance). Requires a public source repository. Default: false"
-        type: boolean
-        default: false
       dry_run:
         description: "Run npm publish with --dry-run, so nothing is published."
         type: boolean
@@ -43,7 +39,6 @@ jobs:
         shell: bash --noprofile --norc -euo pipefail {0}
     env:
       GHA_NPMJS_PUBLISH_DIST_TAG: ${{ inputs.dist_tag }}
-      GHA_NPMJS_PUBLISH_PROVENANCE: ${{ inputs.provenance }}
       GHA_NPMJS_PUBLISH_DRY_RUN: ${{ inputs.dry_run }}
       GHA_NPMJS_PUBLISH_SKIP_PUBLISHED: ${{ inputs.skip_published }}
     steps:
@@ -76,10 +71,6 @@ jobs:
             publish_args+=("--tag" "$GHA_NPMJS_PUBLISH_DIST_TAG")
           fi
 
-          if [ "$GHA_NPMJS_PUBLISH_PROVENANCE" = "true" ]; then
-            publish_args+=("--provenance")
-          fi
-
           if [ "$GHA_NPMJS_PUBLISH_DRY_RUN" = "true" ]; then
             publish_args+=("--dry-run")
             echo "::notice::Dry run, nothing is published on npmjs"
@@ -105,11 +96,6 @@ jobs:
               continue
             fi
 
-            if [ "$GHA_NPMJS_PUBLISH_DIST_TAG" = "latest" ] && [[ "$package_version" == *-* ]]; then
-              echo "::error::$package_name@$package_version is a prerelease and would be published as latest. Set dist_tag to another tag, e.g. next."
-              exit 1
-            fi
-
             # A monorepo release bumps only some packages, so the others are already on npmjs.
             # Skip them instead of failing.
             if [ "$GHA_NPMJS_PUBLISH_SKIP_PUBLISHED" = "true" ] && npm view "$package_name@$package_version" version > /dev/null 2>&1; then
@@ -117,6 +103,11 @@ jobs:
               echo "| $package_name | $package_version | skipped (already published) |" >> "$GITHUB_STEP_SUMMARY"
               skipped=$((skipped + 1))
               continue
+            fi
+
+            if [ "$GHA_NPMJS_PUBLISH_DIST_TAG" = "latest" ] && [[ "$package_version" == *-* ]]; then
+              echo "::error::$package_name@$package_version is a prerelease and would be published as latest. Set dist_tag to another tag, e.g. next."
+              exit 1
             fi
 
             echo "::group::Uploading $package_name@$package_version"
@@ -133,5 +124,5 @@ jobs:
 
           {
             echo ""
-            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_PUBLISH_DIST_TAG:-latest}\`, provenance \`$GHA_NPMJS_PUBLISH_PROVENANCE\`, dry run \`$GHA_NPMJS_PUBLISH_DRY_RUN\`."
+            echo "$published published, $skipped skipped. Dist-tag \`${GHA_NPMJS_PUBLISH_DIST_TAG:-latest}\`, dry run \`$GHA_NPMJS_PUBLISH_DRY_RUN\`."
           } >> "$GITHUB_STEP_SUMMARY"

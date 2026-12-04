@@ -23,13 +23,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.tag_name }}
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v1
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           package_manager: npm
 ```
