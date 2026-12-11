@@ -24,6 +24,8 @@ on:
         type: number
         default: 15
 
+permissions: {}
+
 jobs:
   # Publishes the tarballs from the prepare-packages action. Nothing from the repository runs here: no checkout,
   # no install, no lifecycle scripts. This is the only job with an id-token.
