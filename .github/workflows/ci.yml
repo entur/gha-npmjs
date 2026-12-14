@@ -7,6 +7,8 @@ on:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
+permissions: {}
+
 # Each fixture is installed, built and packed with the prepare-packages action, then run through publish.yml
 # with dry_run, so nothing is published.
 # Permissions are set per job, so only the publish job gets an id-token.
@@ -83,6 +85,8 @@ jobs:
         working-directory: ${{ matrix.path }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
@@ -118,6 +122,8 @@ jobs:
         working-directory: fixture/missing-entry-point
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
