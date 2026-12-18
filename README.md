@@ -57,8 +57,6 @@ jobs:
       - run: npm run build
       - id: prepare-packages
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
-        with:
-          package_manager: npm
 
   publish:
     needs: build
@@ -114,7 +112,8 @@ All examples: [docs/examples.md](docs/examples.md).
 | Build checks out the default branch instead of the tag | In a monorepo, check out `github.sha`. See [Monorepo](docs/examples.md#monorepo). |
 | `release_type is 'manifest' but .release-please-manifest.json was not found` | Put the manifest at `path`, set `manifest_file`, or set `packages` on `prepare-packages`. |
 | `depend on each other in a cycle` | Remove the dependency cycle between your packages. |
-| `was packed with unresolved workspace: ranges` | Set `package_manager` to the one that installed your workspace. |
+| `was packed with unresolved workspace: ranges` | Set `packageManager` in `package.json`, or keep only the lockfile of the package manager that installed your workspace. |
+| `Could not detect the package manager` or `Found lockfiles for more than one package manager` | Set `packageManager` in `package.json`, for example `"packageManager": "pnpm@10.0.0"`. |
 | `points at files that are not in the tarball` | Build before `prepare-packages`, and add the build output to `files` in `package.json`. |
 | Re-run of `publish` fails to download the artifact | The tarballs are kept for 1 day. Re-run the `build` job; GitHub re-runs `publish` after it. |
 

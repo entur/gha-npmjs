@@ -15,9 +15,9 @@ inputs:
     description: "Newline-separated list of package directories to pack, relative to 'path'. Default: every package in the release-please manifest when release_type=manifest, otherwise the package at 'path'."
     default: ""
   package_manager:
-    description: "Package manager that installed the workspace and packs the tarballs. npm|pnpm|yarn|bun. pnpm, yarn and bun replace workspace: ranges with real versions."
-    # Composite actions don't enforce required, so the first step checks it.
-    required: true
+    description: "Deprecated, removed in the next major version. Package manager that installed the workspace and packs the tarballs. npm|pnpm|yarn|bun. Default: detected from the packageManager field in package.json, else from the lockfile."
+    deprecationMessage: "package_manager is deprecated and will be removed in the next major version. Leave it out: the package manager is detected from the packageManager field in package.json or from the lockfile."
+    default: ""
   artifact_name:
     description: "Name of the uploaded artifact. Must be unique within the run. Default: a generated name"
     default: ""
@@ -30,18 +30,60 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Check package manager
+    - name: Resolve package manager
+      id: package-manager
       shell: bash --noprofile --norc -euo pipefail {0}
+      working-directory: ${{ inputs.path }}
       env:
         GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
       run: |
-        case "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" in
+        # The package manager that installed the workspace must also pack it: pnpm, yarn and bun
+        # replace `workspace:` ranges with real versions, npm does not.
+        package_manager="$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER"
+
+        # 1. The packageManager field in package.json, e.g. "yarn@4.18.0".
+        if [ -z "$package_manager" ] && [ -f package.json ]; then
+          package_manager="$(jq -r '(.packageManager // "") | split("@")[0] // ""' package.json)"
+          [ -n "$package_manager" ] && echo "Package manager from packageManager in package.json: $package_manager"
+        fi
+
+        # 2. The nearest lockfile, from path up to the repository root, since a workspace keeps
+        # its lockfile at the workspace root.
+        if [ -z "$package_manager" ]; then
+          dir="$(pwd)"
+          while :; do
+            found=""
+            [ -f "$dir/package-lock.json" ] || [ -f "$dir/npm-shrinkwrap.json" ] && found="$found npm"
+            [ -f "$dir/pnpm-lock.yaml" ] && found="$found pnpm"
+            [ -f "$dir/yarn.lock" ] && found="$found yarn"
+            [ -f "$dir/bun.lock" ] || [ -f "$dir/bun.lockb" ] && found="$found bun"
+            found="${found# }"
+            if [ -n "$found" ]; then
+              if [ "$found" != "${found%% *}" ]; then
+                echo "::error::Found lockfiles for more than one package manager ($found) in $dir. Remove the unused lockfiles or set the packageManager field in package.json."
+                exit 1
+              fi
+              package_manager="$found"
+              echo "Package manager from the lockfile in $dir: $package_manager"
+              break
+            fi
+            [ "$dir" = "$GITHUB_WORKSPACE" ] || [ "$dir" = "/" ] && break
+            dir="$(dirname "$dir")"
+          done
+        fi
+
+        case "$package_manager" in
           npm|pnpm|yarn|bun) ;;
+          "")
+            echo "::error::Could not detect the package manager: no packageManager field in package.json and no lockfile from $(pwd) up to the repository root."
+            exit 1
+            ;;
           *)
-            echo "::error::package_manager is required and must be one of: npm, pnpm, yarn, bun. Got '$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER'."
+            echo "::error::Unsupported package manager '$package_manager'. Supported: npm, pnpm, yarn, bun."
             exit 1
             ;;
         esac
+        echo "package_manager=$package_manager" >> "$GITHUB_OUTPUT"
 
     - name: Resolve packages to publish
       id: resolve-packages
@@ -145,7 +187,7 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       working-directory: ${{ inputs.path }}
       env:
-        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ steps.package-manager.outputs.package_manager }}
         GHA_NPMJS_PREPARE_PACKAGES_ARTIFACT_NAME: ${{ inputs.artifact_name }}
         GHA_NPMJS_PREPARE_PACKAGES_RUN_ID: ${{ github.run_id }}
         GHA_NPMJS_PREPARE_PACKAGES_RUN_ATTEMPT: ${{ github.run_attempt }}

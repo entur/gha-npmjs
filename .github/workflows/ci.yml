@@ -103,7 +103,6 @@ jobs:
       - uses: ./.github/actions/prepare-packages
         with:
           path: ${{ matrix.path }}
-          package_manager: ${{ matrix.package_manager }}
           release_type: ${{ matrix.release_type || 'node' }}
           packages: ${{ matrix.packages }}
           artifact_name: tarballs-${{ matrix.name }}
@@ -136,6 +135,7 @@ jobs:
         continue-on-error: true
         with:
           path: fixture/missing-entry-point
+          # No lockfile in this fixture, so this also covers the deprecated input.
           package_manager: npm
 
       - name: Expect prepare-packages to fail
