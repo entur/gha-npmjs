@@ -226,13 +226,13 @@ runs:
           else
             detect_package_manager "$package_dir"
           fi
-          # Only Yarn 4 is supported. Ask the yarn that will pack, so Corepack and yarnPath count.
+          # Of the Yarn versions, only Yarn 4 is supported. Ask the yarn that will pack, so Corepack and yarnPath count.
           if [ "$package_manager" = yarn ]; then
             yarn_version="$(cd "$package_dir" && yarn --version)"
             case "$yarn_version" in
               4.*) ;;
               *)
-                echo "::error::$package_name uses Yarn $yarn_version. Only Yarn 4 is supported."
+                echo "::error::$package_name uses Yarn $yarn_version. Of the Yarn versions, only Yarn 4 is supported."
                 exit 1
                 ;;
             esac

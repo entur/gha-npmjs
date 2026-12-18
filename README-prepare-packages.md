@@ -48,7 +48,7 @@ folder up to the repository root. The nearest folder with either of these wins:
 In a monorepo this finds the workspace root from every package in it.
 
 The action fails if it finds neither, or lockfiles for more than one package manager in the same folder. Set
-`packageManager` in `package.json` to fix both. Only Yarn 4 is supported.
+`packageManager` in `package.json` to fix both. Of the Yarn versions, only Yarn 4 is supported.
 
 ## Inputs
 
