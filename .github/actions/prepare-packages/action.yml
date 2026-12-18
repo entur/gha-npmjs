@@ -165,7 +165,7 @@ runs:
         # field in package.json wins over the lockfiles, like Corepack. The nearest folder with
         # either wins, so a workspace root is found from any package in it.
         detect_package_manager() {
-          local dir found yarn_classic=""
+          local dir found
           dir="$(cd "$1" && pwd)"
           package_manager=""
           while :; do
@@ -173,7 +173,6 @@ runs:
               package_manager="$(jq -r '(.packageManager // "") | split("@")[0] // ""' "$dir/package.json")"
               if [ -n "$package_manager" ]; then
                 echo "Package manager from packageManager in $dir/package.json: $package_manager"
-                case "$(jq -r '.packageManager' "$dir/package.json")" in yarn@1.*) yarn_classic=1 ;; esac
                 break
               fi
             fi
@@ -190,8 +189,6 @@ runs:
               fi
               package_manager="$found"
               echo "Package manager from the lockfile in $dir: $package_manager"
-              # Yarn 1 lockfiles carry this header; Yarn 2 and later write a YAML lockfile without it.
-              [ "$package_manager" = yarn ] && grep -q '^# yarn lockfile v1' "$dir/yarn.lock" && yarn_classic=1
               break
             fi
             { [ "$dir" = "$GITHUB_WORKSPACE" ] || [ "$dir" = "/" ]; } && break
@@ -209,10 +206,6 @@ runs:
               exit 1
               ;;
           esac
-          if [ -n "$yarn_classic" ]; then
-            echo "::error::$dir uses Yarn 1, which is not supported. Upgrade to Yarn 2 or later, or set packageManager in package.json to a supported package manager."
-            exit 1
-          fi
         }
 
         while IFS= read -r package_dir; do
@@ -232,6 +225,17 @@ runs:
             package_manager="$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER"
           else
             detect_package_manager "$package_dir"
+          fi
+          # Only Yarn 4 is supported. Ask the yarn that will pack, so Corepack and yarnPath count.
+          if [ "$package_manager" = yarn ]; then
+            yarn_version="$(cd "$package_dir" && yarn --version)"
+            case "$yarn_version" in
+              4.*) ;;
+              *)
+                echo "::error::$package_name uses Yarn $yarn_version. Only Yarn 4 is supported."
+                exit 1
+                ;;
+            esac
           fi
           rm -rf "$pack_dir"
           mkdir -p "$pack_dir"
