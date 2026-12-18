@@ -30,61 +30,6 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Resolve package manager
-      id: package-manager
-      shell: bash --noprofile --norc -euo pipefail {0}
-      working-directory: ${{ inputs.path }}
-      env:
-        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
-      run: |
-        # The package manager that installed the workspace must also pack it: pnpm, yarn and bun
-        # replace `workspace:` ranges with real versions, npm does not.
-        package_manager="$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER"
-
-        # 1. The packageManager field in package.json, e.g. "yarn@4.18.0".
-        if [ -z "$package_manager" ] && [ -f package.json ]; then
-          package_manager="$(jq -r '(.packageManager // "") | split("@")[0] // ""' package.json)"
-          [ -n "$package_manager" ] && echo "Package manager from packageManager in package.json: $package_manager"
-        fi
-
-        # 2. The nearest lockfile, from path up to the repository root, since a workspace keeps
-        # its lockfile at the workspace root.
-        if [ -z "$package_manager" ]; then
-          dir="$(pwd)"
-          while :; do
-            found=""
-            [ -f "$dir/package-lock.json" ] || [ -f "$dir/npm-shrinkwrap.json" ] && found="$found npm"
-            [ -f "$dir/pnpm-lock.yaml" ] && found="$found pnpm"
-            [ -f "$dir/yarn.lock" ] && found="$found yarn"
-            [ -f "$dir/bun.lock" ] || [ -f "$dir/bun.lockb" ] && found="$found bun"
-            found="${found# }"
-            if [ -n "$found" ]; then
-              if [ "$found" != "${found%% *}" ]; then
-                echo "::error::Found lockfiles for more than one package manager ($found) in $dir. Remove the unused lockfiles or set the packageManager field in package.json."
-                exit 1
-              fi
-              package_manager="$found"
-              echo "Package manager from the lockfile in $dir: $package_manager"
-              break
-            fi
-            [ "$dir" = "$GITHUB_WORKSPACE" ] || [ "$dir" = "/" ] && break
-            dir="$(dirname "$dir")"
-          done
-        fi
-
-        case "$package_manager" in
-          npm|pnpm|yarn|bun) ;;
-          "")
-            echo "::error::Could not detect the package manager: no packageManager field in package.json and no lockfile from $(pwd) up to the repository root."
-            exit 1
-            ;;
-          *)
-            echo "::error::Unsupported package manager '$package_manager'. Supported: npm, pnpm, yarn, bun."
-            exit 1
-            ;;
-        esac
-        echo "package_manager=$package_manager" >> "$GITHUB_OUTPUT"
-
     - name: Resolve packages to publish
       id: resolve-packages
       shell: bash --noprofile --norc -euo pipefail {0}
@@ -187,7 +132,7 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       working-directory: ${{ inputs.path }}
       env:
-        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ steps.package-manager.outputs.package_manager }}
+        GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER: ${{ inputs.package_manager }}
         GHA_NPMJS_PREPARE_PACKAGES_ARTIFACT_NAME: ${{ inputs.artifact_name }}
         GHA_NPMJS_PREPARE_PACKAGES_RUN_ID: ${{ github.run_id }}
         GHA_NPMJS_PREPARE_PACKAGES_RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -205,6 +150,71 @@ runs:
         pack_dir="$RUNNER_TEMP/gha-npmjs-pack"
         index=0
 
+        case "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" in
+          ""|npm|pnpm|yarn|bun) ;;
+          *)
+            echo "::error::Unsupported package_manager '$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER'. Supported: npm, pnpm, yarn, bun."
+            exit 1
+            ;;
+        esac
+
+        # Sets package_manager to the one that installed the package in $1: the package manager
+        # that installed a workspace must also pack it, since pnpm, yarn and bun replace
+        # `workspace:` ranges with real versions and npm does not.
+        # Walks from the package up to the repository root. In each folder the packageManager
+        # field in package.json wins over the lockfiles, like Corepack. The nearest folder with
+        # either wins, so a workspace root is found from any package in it.
+        detect_package_manager() {
+          local dir found yarn_classic=""
+          dir="$(cd "$1" && pwd)"
+          package_manager=""
+          while :; do
+            if [ -f "$dir/package.json" ]; then
+              package_manager="$(jq -r '(.packageManager // "") | split("@")[0] // ""' "$dir/package.json")"
+              if [ -n "$package_manager" ]; then
+                echo "Package manager from packageManager in $dir/package.json: $package_manager"
+                case "$(jq -r '.packageManager' "$dir/package.json")" in yarn@1.*) yarn_classic=1 ;; esac
+                break
+              fi
+            fi
+            found=""
+            [ -f "$dir/package-lock.json" ] && found="$found npm"
+            [ -f "$dir/pnpm-lock.yaml" ] && found="$found pnpm"
+            [ -f "$dir/yarn.lock" ] && found="$found yarn"
+            { [ -f "$dir/bun.lock" ] || [ -f "$dir/bun.lockb" ]; } && found="$found bun"
+            found="${found# }"
+            if [ -n "$found" ]; then
+              if [ "$found" != "${found%% *}" ]; then
+                echo "::error::Found lockfiles for more than one package manager ($found) in $dir. Remove the unused lockfiles or set the packageManager field in $dir/package.json."
+                exit 1
+              fi
+              package_manager="$found"
+              echo "Package manager from the lockfile in $dir: $package_manager"
+              # Yarn 1 lockfiles carry this header; Yarn 2 and later write a YAML lockfile without it.
+              [ "$package_manager" = yarn ] && grep -q '^# yarn lockfile v1' "$dir/yarn.lock" && yarn_classic=1
+              break
+            fi
+            { [ "$dir" = "$GITHUB_WORKSPACE" ] || [ "$dir" = "/" ]; } && break
+            dir="$(dirname "$dir")"
+          done
+
+          case "$package_manager" in
+            npm|pnpm|yarn|bun) ;;
+            "")
+              echo "::error::Could not detect the package manager for $1: no packageManager field in package.json and no lockfile from $1 up to the repository root."
+              exit 1
+              ;;
+            *)
+              echo "::error::Unsupported package manager '$package_manager' in $dir/package.json. Supported: npm, pnpm, yarn, bun."
+              exit 1
+              ;;
+          esac
+          if [ -n "$yarn_classic" ]; then
+            echo "::error::$dir uses Yarn 1, which is not supported. Upgrade to Yarn 2 or later, or set packageManager in package.json to a supported package manager."
+            exit 1
+          fi
+        }
+
         while IFS= read -r package_dir; do
           [ -z "$package_dir" ] && continue
 
@@ -218,12 +228,17 @@ runs:
           fi
 
           echo "::group::Packing $package_name@$package_version"
+          if [ -n "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" ]; then
+            package_manager="$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER"
+          else
+            detect_package_manager "$package_dir"
+          fi
           rm -rf "$pack_dir"
           mkdir -p "$pack_dir"
 
           # pnpm, yarn and bun replace `workspace:` ranges with real versions when they pack.
           # The npm CLI would publish them as-is, which breaks installs for users of the package.
-          case "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" in
+          case "$package_manager" in
             npm)  npm pack --workspaces=false --pack-destination "$pack_dir" "./$package_dir" ;;
             pnpm) (cd "$package_dir" && pnpm pack --pack-destination "$pack_dir") ;;
             yarn) (cd "$package_dir" && yarn pack --out "$pack_dir/package.tgz") ;;
@@ -232,7 +247,7 @@ runs:
 
           packed="$(find "$pack_dir" -maxdepth 1 -name '*.tgz' | head -n1)"
           if [ -z "$packed" ]; then
-            echo "::error::$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER pack produced no tarball for $package_name"
+            echo "::error::$package_manager pack produced no tarball for $package_name"
             exit 1
           fi
 

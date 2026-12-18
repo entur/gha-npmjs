@@ -39,14 +39,16 @@ For pnpm, yarn, bun or a monorepo, see [examples](docs/examples.md). For what th
 ## Package manager
 
 The tarballs are packed with the package manager that installed the workspace: pnpm, yarn and bun replace
-`workspace:` ranges with real versions, npm does not. It is detected from:
+`workspace:` ranges with real versions, npm does not. For each package it is detected by walking from the package's
+folder up to the repository root. The nearest folder with either of these wins:
 
-1. the `packageManager` field in `package.json` at `path`, for example `"packageManager": "pnpm@10.0.0"`, or
-2. the nearest lockfile, from `path` up to the repository root: `package-lock.json` or `npm-shrinkwrap.json`,
-   `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` or `bun.lockb`.
+1. the `packageManager` field in `package.json`, for example `"packageManager": "pnpm@10.0.0"`, or
+2. a lockfile: `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` or `bun.lockb`.
 
-The action fails if it finds no lockfile, or lockfiles for more than one package manager in the same folder. Set
-`packageManager` in `package.json` to fix both.
+In a monorepo this finds the workspace root from every package in it.
+
+The action fails if it finds neither, or lockfiles for more than one package manager in the same folder. Set
+`packageManager` in `package.json` to fix both. Yarn 1 is not supported.
 
 ## Inputs
 
