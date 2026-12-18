@@ -31,12 +31,24 @@ jobs:
       - run: npm run build
       - id: prepare-packages
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
-        with:
-          package_manager: npm
 ```
 
 For pnpm, yarn, bun or a monorepo, see [examples](docs/examples.md). For what the action does step by step, see
 [How it works](docs/how-it-works.md#what-prepare-packages-does).
+
+## Package manager
+
+The tarballs are packed with the package manager that installed the workspace: pnpm, yarn and bun replace
+`workspace:` ranges with real versions, npm does not. For each package it is detected by walking from the package's
+folder up to the repository root. The nearest folder with either of these wins:
+
+1. the `packageManager` field in `package.json`, for example `"packageManager": "pnpm@10.0.0"`, or
+2. a lockfile: `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` or `bun.lockb`.
+
+In a monorepo this finds the workspace root from every package in it.
+
+The action fails if it finds neither, or lockfiles for more than one package manager in the same folder. Set
+`packageManager` in `package.json` to fix both. Of the Yarn versions, only Yarn 4 is supported.
 
 ## Inputs
 
@@ -46,7 +58,7 @@ For pnpm, yarn, bun or a monorepo, see [examples](docs/examples.md). For what th
 | `release_type` | `node` | release-please release type. With `manifest`, the packages are read from `manifest_file` |
 | `manifest_file` | `.release-please-manifest.json` | release-please versions manifest, relative to `path` |
 | `packages` | | Newline-separated package directories, relative to `path`. Overrides the manifest |
-| `package_manager` | required | `npm`, `pnpm`, `yarn` or `bun`. Must be the one that installed the workspace |
+| `package_manager` | detected | **Deprecated**, removed in the next major version. `npm`, `pnpm`, `yarn` or `bun` |
 | `artifact_name` | generated | Name of the uploaded artifact. Must be unique within the run |
 
 ## Outputs
