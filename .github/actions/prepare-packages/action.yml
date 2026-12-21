@@ -158,12 +158,8 @@ runs:
             ;;
         esac
 
-        # Sets package_manager to the one that installed the package in $1: the package manager
-        # that installed a workspace must also pack it, since pnpm, yarn and bun replace
-        # `workspace:` ranges with real versions and npm does not.
-        # Walks from the package up to the repository root. In each folder the packageManager
-        # field in package.json wins over the lockfiles, like Corepack. The nearest folder with
-        # either wins, so a workspace root is found from any package in it.
+        # Sets package_manager for the package in $1. Walks up to the repository root and stops at
+        # the first folder with a packageManager field in package.json (checked first) or a lockfile.
         detect_package_manager() {
           local dir found
           dir="$(cd "$1" && pwd)"
@@ -226,7 +222,7 @@ runs:
           else
             detect_package_manager "$package_dir"
           fi
-          # Of the Yarn versions, only Yarn 4 is supported. Ask the yarn that will pack, so Corepack and yarnPath count.
+          # Only Yarn 4 is supported. `yarn --version` gives the version that runs the pack.
           if [ "$package_manager" = yarn ]; then
             yarn_version="$(cd "$package_dir" && yarn --version)"
             case "$yarn_version" in
