@@ -56,14 +56,14 @@ jobs:
       - run: npm ci
       - run: npm run build
       - id: prepare-packages
-        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
+        uses: entur/gha-npmjs/.github/actions/prepare-packages@v2 # Pin this action to a commit SHA if the repo allows it
 
   publish:
     needs: build
     permissions:
       contents: read
       id-token: write
-    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2
+    uses: entur/gha-npmjs/.github/workflows/publish.yml@v2 # Pin this workflow to a commit SHA if the repo allows it
     with:
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
