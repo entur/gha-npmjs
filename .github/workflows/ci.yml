@@ -152,6 +152,76 @@ jobs:
           path: fixture/missing-entry-point
           package_manager: npm
 
+  # Tests package manager detection on a pnpm monorepo with workspace: ranges. Packing with npm
+  # leaves those ranges and fails, so a pass proves that pnpm was detected.
+  detect-package-manager:
+    name: Detect package manager
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: fixture/monorepo-pnpm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: "2026.9.14"
+          working_directory: fixture/monorepo-pnpm
+          cache: false
+
+      - name: Install and build
+        run: pnpm install --frozen-lockfile && pnpm run build
+
+      - name: Add a second lockfile
+        run: touch package-lock.json
+
+      - id: two-lockfiles
+        uses: ./.github/actions/prepare-packages
+        continue-on-error: true
+        with:
+          path: fixture/monorepo-pnpm
+          release_type: manifest
+
+      - name: Expect prepare-packages to fail on two lockfiles
+        if: steps.two-lockfiles.outcome != 'failure'
+        run: |
+          echo "::error::prepare-packages did not fail with lockfiles for two package managers"
+          exit 1
+
+      - name: Set packageManager
+        run: jq '.packageManager = "pnpm@12.4.2"' package.json > package.json.tmp && mv package.json.tmp package.json
+
+      # packageManager must win over both lockfiles.
+      - uses: ./.github/actions/prepare-packages
+        with:
+          path: fixture/monorepo-pnpm
+          release_type: manifest
+          artifact_name: tarballs-detect-package-manager
+
+      - name: Remove packageManager and the lockfiles
+        run: |
+          jq 'del(.packageManager)' package.json > package.json.tmp && mv package.json.tmp package.json
+          rm package-lock.json pnpm-lock.yaml
+
+      - id: no-lockfile
+        uses: ./.github/actions/prepare-packages
+        continue-on-error: true
+        with:
+          path: fixture/monorepo-pnpm
+          release_type: manifest
+
+      - name: Expect prepare-packages to fail without a lockfile
+        if: steps.no-lockfile.outcome != 'failure'
+        run: |
+          echo "::error::prepare-packages did not fail without a packageManager field or a lockfile"
+          exit 1
+
   publish:
     name: Publish ${{ matrix.name }}
     needs: build

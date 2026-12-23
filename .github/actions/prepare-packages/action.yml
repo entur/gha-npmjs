@@ -228,8 +228,13 @@ runs:
             case "$yarn_version" in
               4.*) ;;
               *)
-                echo "::error::$package_name uses Yarn $yarn_version. Of the Yarn versions, only Yarn 4 is supported."
-                exit 1
+                # Callers that set package_manager get a warning until the next major version.
+                if [ -n "$GHA_NPMJS_PREPARE_PACKAGES_PACKAGE_MANAGER" ]; then
+                  echo "::warning::$package_name uses Yarn $yarn_version. Of the Yarn versions, only Yarn 4 is supported. This becomes an error in the next major version."
+                else
+                  echo "::error::$package_name uses Yarn $yarn_version. Of the Yarn versions, only Yarn 4 is supported."
+                  exit 1
+                fi
                 ;;
             esac
           fi
