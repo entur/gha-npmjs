@@ -38,7 +38,7 @@ This is why you must never add `id-token: write` to the `build` job.
 1. **Finds the packages.** `packages` if set. Otherwise every package in the manifest when `release_type: manifest`.
    Otherwise `path`.
 2. **Orders them.** Dependencies come first. Fails on a dependency cycle.
-3. **Packs each one** with your `package_manager`. Fails if:
+3. **Packs each one** with the package manager from `packageManager` in `package.json` or the lockfile. Fails if:
    - a `workspace:` range is left, or
    - `main`, `module`, `types`, `typings`, `bin` or `exports` points at a file that is not in the tarball.
 4. **Uploads** the tarballs and `publish-order.tsv` as an artifact, kept for 1 day.
