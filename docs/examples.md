@@ -12,7 +12,8 @@ Full working repositories: [`entur/npmjs-packages-release-tests`](https://github
 
 ## npm, pnpm, yarn or bun
 
-Install and build with your package manager. Set `package_manager` to the same one.
+Install and build with your package manager. `prepare-packages` detects it from `packageManager` in `package.json` or
+from the lockfile, see [Package manager](../README-prepare-packages.md#package-manager).
 
 ```yml
   release:
@@ -27,8 +28,6 @@ Install and build with your package manager. Set `package_manager` to the same o
       - run: pnpm run build
       - id: prepare-packages
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
-        with:
-          package_manager: pnpm # Supports npm, pnpm, yarn or bun.
 
   publish:
     needs: build
@@ -40,7 +39,7 @@ Install and build with your package manager. Set `package_manager` to the same o
       artifact_name: ${{ needs.build.outputs.artifact_name }}
 ```
 
-| `package_manager` | Example |
+| Package manager | Example |
 | --- | --- |
 | `npm` | [`release-npm.yml`](https://github.com/entur/npmjs-packages-release-tests/blob/main/.github/workflows/release-npm.yml) |
 | `yarn` | [`release-yarn.yml`](https://github.com/entur/npmjs-packages-release-tests/blob/main/.github/workflows/release-yarn.yml) |
@@ -73,7 +72,6 @@ Each package gets its own version, tag and changelog. This uses release-please
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
-          package_manager: yarn
 
   publish:
     needs: build
@@ -126,7 +124,6 @@ manifest has more:
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
           release_type: manifest
-          package_manager: yarn
           # Specify which packages to publish
           packages: |
             packages/util
@@ -157,7 +154,6 @@ with one package.
       - id: prepare-packages
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
         with:
-          package_manager: npm
           release_type: manifest
 
   publish:
@@ -252,8 +248,6 @@ jobs:
       - run: npm run build
       - id: prepare-packages
         uses: entur/gha-npmjs/.github/actions/prepare-packages@v2
-        with:
-          package_manager: npm
 ```
 
 ## Test the tarballs before publishing
